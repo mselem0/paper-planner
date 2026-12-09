@@ -7,7 +7,8 @@ import { getWeek, resolveHabits, useStore } from '../../store'
 import { toast } from '../../store/toast'
 import type { WeekData } from '../../store/types'
 import { decodeImage } from './decode'
-import { cropToDataUrl, scanPage, type ScanCell, type ScanErrorCode, type ScanOk } from './engine'
+import { cropToDataUrl, scanPage, type ScanCell, type ScanErrorCode, type ScanOk, type ScanSource } from './engine'
+import { LiveCamera, supportsLiveCamera } from './LiveCamera'
 import {
   STATUSES, applyProposal, buildProposal, initialStatus, parseMapsTo, taskAt,
   type Change, type Edits, type Resolutions, type StatusValue,
@@ -26,7 +27,12 @@ const ERRORS: Record<ScanErrorCode | 'week_unknown', { title: string; hint: stri
   week_unknown: { title: 'أسبوع هذه الصفحة غير موجود في البلانر', hint: 'تأكد أنها صفحة من بلانر 2027.' },
 }
 
-type Stage = { name: 'idle' } | { name: 'processing' } | { name: 'error'; code: keyof typeof ERRORS } | { name: 'review'; scan: ScanOk }
+type Stage =
+  | { name: 'idle' }
+  | { name: 'camera' }
+  | { name: 'processing' }
+  | { name: 'error'; code: keyof typeof ERRORS }
+  | { name: 'review'; scan: ScanOk }
 
 const nextFrame = () => new Promise<void>((r) => setTimeout(r, 50))
 
@@ -34,18 +40,28 @@ export function ScanPage() {
   const [stage, setStage] = useState<Stage>({ name: 'idle' })
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
+  const hasLive = supportsLiveCamera()
+
+  const processSource = async (source: ScanSource) => {
+    setStage({ name: 'processing' })
+    await nextFrame() // let the spinner paint before the (synchronous) heavy work
+    try {
+      const res = await scanPage(source)
+      if (!res.ok) setStage({ name: 'error', code: res.error.code })
+      else if (!allWeeks().includes(res.page.key)) setStage({ name: 'error', code: 'week_unknown' })
+      else setStage({ name: 'review', scan: res })
+    } catch {
+      setStage({ name: 'error', code: 'bad_image' })
+    }
+  }
 
   const onFile = async (f: File | undefined) => {
     if (camera.current) camera.current.value = ''
     if (gallery.current) gallery.current.value = ''
     if (!f) return
     setStage({ name: 'processing' })
-    await nextFrame() // let the spinner paint before the (synchronous) heavy work
     try {
-      const res = await scanPage(await decodeImage(f))
-      if (!res.ok) setStage({ name: 'error', code: res.error.code })
-      else if (!allWeeks().includes(res.page.key)) setStage({ name: 'error', code: 'week_unknown' })
-      else setStage({ name: 'review', scan: res })
+      await processSource(await decodeImage(f))
     } catch {
       setStage({ name: 'error', code: 'bad_image' })
     }
@@ -59,7 +75,14 @@ export function ScanPage() {
           <Review scan={stage.scan} onCancel={() => setStage({ name: 'idle' })} />
         ) : (
           <>
-            {stage.name === 'processing' ? (
+            {stage.name === 'camera' ? (
+              <LiveCamera
+                onCapture={(img) => void processSource(img)}
+                onCancel={() => setStage({ name: 'idle' })}
+                onFallbackFile={() => { setStage({ name: 'idle' }); camera.current?.click() }}
+                onPickGallery={() => { setStage({ name: 'idle' }); gallery.current?.click() }}
+              />
+            ) : stage.name === 'processing' ? (
               <div className={s.processing} role="status"><span className={s.spinner} aria-hidden />جارٍ قراءة الصفحة…</div>
             ) : (
               <>
@@ -75,10 +98,23 @@ export function ScanPage() {
                   <li>إضاءة جيدة من غير ظل على الورقة.</li>
                 </ul>
                 <div className={s.actions}>
-                  <button type="button" className={s.primary} onClick={() => camera.current?.click()}>
-                    {stage.name === 'error' ? 'حاول مرة أخرى بالكاميرا' : 'التقط صورة للصفحة'}
+                  <button
+                    type="button"
+                    className={s.primary}
+                    onClick={() => (hasLive ? setStage({ name: 'camera' }) : camera.current?.click())}
+                  >
+                    {stage.name === 'error'
+                      ? 'حاول مرة أخرى بالكاميرا'
+                      : hasLive
+                        ? 'افتح الكاميرا للمسح المباشر'
+                        : 'التقط صورة للصفحة'}
                   </button>
                   <button type="button" className={s.secondary} onClick={() => gallery.current?.click()}>اختر من المعرض</button>
+                  {hasLive && (
+                    <button type="button" className={s.link} onClick={() => camera.current?.click()}>
+                      أو استخدم كاميرا الهاتف العادية
+                    </button>
+                  )}
                 </div>
               </>
             )}

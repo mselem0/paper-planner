@@ -12,8 +12,40 @@ import { allTemplates, parsePageCode, resolveTemplate } from './templates'
 import type { PageTemplate, ScanFail, ScanOptions, ScanResult } from './types'
 
 const DETECT_MAX_SIDE = 1600
+const PROBE_MAX_SIDE = 640
 const fail = (code: ScanFail['error']['code'], message: string, extra: Partial<ScanFail['error']> = {}): ScanFail =>
   ({ ok: false, error: { code, message, ...extra } })
+
+export interface MarkerProbe {
+  markers: Partial<Record<0 | 1 | 2 | 3, [number, number]>>
+  found: (0 | 1 | 2 | 3)[]
+  missing: (0 | 1 | 2 | 3)[]
+  ready: boolean
+}
+
+/** Fast live-preview check for ArUco corner markers 0..3; returns normalized [0..1] centers. */
+export function probeMarkers(img: ImageData): MarkerProbe {
+  const ids = [0, 1, 2, 3] as const
+  if (!img || img.width < 100 || img.height < 100) {
+    return { markers: {}, found: [], missing: [...ids], ready: false }
+  }
+  const k = Math.max(1, Math.ceil(Math.max(img.width, img.height) / PROBE_MAX_SIDE))
+  const small = downscale(toGray(img), img.width, img.height, k)
+  const det = detectMarkers(small.gray, small.w, small.h)
+  const markers: Partial<Record<0 | 1 | 2 | 3, [number, number]>> = {}
+  const found: (0 | 1 | 2 | 3)[] = []
+  const missing: (0 | 1 | 2 | 3)[] = []
+  for (const id of ids) {
+    const m = det[id]
+    if (m) {
+      markers[id] = [(m.center[0] * k) / img.width, (m.center[1] * k) / img.height]
+      found.push(id)
+    } else {
+      missing.push(id)
+    }
+  }
+  return { markers, found, missing, ready: missing.length === 0 }
+}
 
 /** Box-downscale a gray image by an integer factor. */
 function downscale(gray: Uint8Array, w: number, h: number, k: number) {

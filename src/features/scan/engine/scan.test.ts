@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { parsePageCode, resolveTemplate, scanImageData, type ScanCell, type ScanOk } from './index'
+import { parsePageCode, probeMarkers, resolveTemplate, scanImageData, type ScanCell, type ScanOk } from './index'
 import { makeImageData } from './homography'
 
 const DIR = join(__dirname, '__fixtures__')
@@ -122,5 +122,27 @@ describe('layout v2 (real planner design) on simulated photos', () => {
     expect(res.byId['task.6.4.status'].mapsTo).toMatch(/\.days\[6\]\[4\]\.status$/)
     expect(res.byId['habit.3.6'].mapsTo).toMatch(/habits\[3\]\.done\[6\]$/)
     console.info('v2 accuracy per kind', JSON.stringify(stats))
+  })
+})
+
+describe('probeMarkers (live preview)', () => {
+  it('detects all 4 normalized markers on a clean photo and none on a blank photo', async () => {
+    const p = probeMarkers(await load('v2_clean'))
+    expect(p.ready).toBe(true)
+    expect(p.found).toEqual([0, 1, 2, 3])
+    expect(p.missing).toEqual([])
+    for (const id of [0, 1, 2, 3] as const) {
+      const [x, y] = p.markers[id]!
+      expect(x).toBeGreaterThan(0)
+      expect(x).toBeLessThan(1)
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThan(1)
+    }
+
+    const blank = makeImageData(new Uint8ClampedArray(640 * 480 * 4).fill(220), 640, 480)
+    const bp = probeMarkers(blank)
+    expect(bp.ready).toBe(false)
+    expect(bp.found).toEqual([])
+    expect(bp.missing).toEqual([0, 1, 2, 3])
   })
 })

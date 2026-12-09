@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mock = vi.hoisted(() => ({ scanPage: vi.fn() }))
-vi.mock('./engine', () => ({ scanPage: mock.scanPage, cropToDataUrl: () => 'data:image/png;base64,AAAA' }))
+const mock = vi.hoisted(() => ({ scanPage: vi.fn(), probeMarkers: vi.fn() }))
+vi.mock('./engine', () => ({
+  scanPage: mock.scanPage,
+  probeMarkers: mock.probeMarkers,
+  cropToDataUrl: () => 'data:image/png;base64,AAAA',
+}))
 vi.mock('./decode', () => ({ decodeImage: async () => ({}) }))
 
 import { getWeek, useStore } from '../../store'
@@ -97,5 +101,36 @@ describe('scan page', () => {
     expect(stored().days[0][0]).toMatchObject({ text: 'new task', status: 'ok' }) // status conflict kept
     expect(stored().days[1][1]).toMatchObject({ text: 'call mom', status: 'ok' })
     expect(stored().days[1][0]).toMatchObject({ text: '', status: null }) // padded
+  })
+
+  it('opens LiveCamera when getUserMedia is available and proceeds to review on capture', async () => {
+    const track = { stop: vi.fn(), getCapabilities: () => ({}) }
+    const stream = { getTracks: () => [track], getVideoTracks: () => [track] } as unknown as MediaStream
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
+    })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => 800 })
+    Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => 600 })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => ({
+      drawImage: vi.fn(),
+      getImageData: (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+    }) as unknown as CanvasRenderingContext2D)
+    mock.probeMarkers.mockReturnValue({ markers: {}, found: [], missing: [0, 1, 2, 3], ready: false })
+    mock.scanPage.mockResolvedValue(scanOf([cell('h0d0', 'dot', 'weeks[DATE].habits[0].done[0]', true)]))
+
+    try {
+      const user = setup()
+      await user.click(screen.getByRole('button', { name: 'افتح الكاميرا للمسح المباشر' }))
+      const shutter = await screen.findByRole('button', { name: 'التقاط يدوي' })
+      await waitFor(() => expect(shutter).not.toBeDisabled())
+      await user.click(shutter)
+      await screen.findByText('راجع قبل الحفظ')
+      expect(track.stop).toHaveBeenCalled()
+    } finally {
+      vi.restoreAllMocks()
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined })
+    }
   })
 })
