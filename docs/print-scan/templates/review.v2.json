@@ -1,0 +1,72 @@
+{
+ "schema": "p27-scan-template/1",
+ "product": "P27",
+ "layout_version": 2,
+ "page_type": "review",
+ "page_size_mm": [
+  147.902,
+  210.079
+ ],
+ "units": "mm",
+ "origin": "page top-left",
+ "dropout_color": "#b8c4e6",
+ "markers": {
+  "dictionary": "DICT_4X4_50",
+  "items": [
+   {
+    "id": 0,
+    "x": 5.0,
+    "y": 5.0,
+    "size": 6.0,
+    "center": [
+     8.0,
+     8.0
+    ]
+   },
+   {
+    "id": 1,
+    "x": 129.902,
+    "y": 5.0,
+    "size": 6.0,
+    "center": [
+     132.902,
+     8.0
+    ]
+   },
+   {
+    "id": 2,
+    "x": 129.902,
+    "y": 199.0,
+    "size": 6.0,
+    "center": [
+     132.902,
+     202.0
+    ]
+   },
+   {
+    "id": 3,
+    "x": 5.0,
+    "y": 199.0,
+    "size": 6.0,
+    "center": [
+     8.0,
+     202.0
+    ]
+   }
+  ]
+ },
+ "qr": {
+  "x": 108.0,
+  "y": 5.0,
+  "size": 13.0,
+  "payload": "P27:2:R:2027",
+  "ecc": "M",
+  "modules": 21
+ },
+ "fields": [],
+ "thresholds": {
+  "dot_filled_min_ratio": 0.18,
+  "box_filled_min_ratio": 0.22,
+  "ink_gray_max": 140
+ }
+}

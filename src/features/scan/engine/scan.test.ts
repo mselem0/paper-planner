@@ -86,6 +86,13 @@ describe('page code / template lookup', () => {
   it('rejects unknown layouts and page types', () => {
     expect(resolveTemplate(parsePageCode('P27:1:W:2027-01-17')!)?.id).toBe('week.v1')
     expect(resolveTemplate(parsePageCode('P27:2:W:2027-01-17')!)?.id).toBe('week.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:X:2027-01-17')!)?.id).toBe('matrix.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:B:2027-01')!)?.id).toBe('budget.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:M:2027-01')!)?.id).toBe('month.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:Q:Q1')!)?.id).toBe('quarter.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:Y:2027')!)?.id).toBe('year.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:R:2027')!)?.id).toBe('review.v2')
+    expect(resolveTemplate(parsePageCode('P27:2:N:N-01')!)?.id).toBe('notes.v2')
     expect(resolveTemplate(parsePageCode('P27:3:W:2027-01-17')!)).toBeNull()
     expect(resolveTemplate(parsePageCode('P27:1:M:2027-01')!)).toBeNull()
   })
@@ -93,7 +100,7 @@ describe('page code / template lookup', () => {
 
 describe('layout v2 (real planner design) on simulated photos', () => {
   const stats: Record<string, { ok: number; n: number }> = {}
-  for (const name of ['v2_clean', 'v2_bad', 'v2_warm', 'v2_tilt20', 'v2_flipped']) {
+  for (const name of ['v2_clean', 'v2_bad', 'v2_warm', 'v2_tilt20', 'v2_flipped', 'v2_may_blank']) {
     it(`${name}: reads the page code and all 102 cells`, async () => {
       const truth = expected(name)
       const res = scanImageData(await load(name))
