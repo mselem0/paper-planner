@@ -85,7 +85,35 @@ describe('page code / template lookup', () => {
   })
   it('rejects unknown layouts and page types', () => {
     expect(resolveTemplate(parsePageCode('P27:1:W:2027-01-17')!)?.id).toBe('week.v1')
-    expect(resolveTemplate(parsePageCode('P27:2:W:2027-01-17')!)).toBeNull()
+    expect(resolveTemplate(parsePageCode('P27:2:W:2027-01-17')!)?.id).toBe('week.v2')
+    expect(resolveTemplate(parsePageCode('P27:3:W:2027-01-17')!)).toBeNull()
     expect(resolveTemplate(parsePageCode('P27:1:M:2027-01')!)).toBeNull()
+  })
+})
+
+describe('layout v2 (real planner design) on simulated photos', () => {
+  const stats: Record<string, { ok: number; n: number }> = {}
+  for (const name of ['v2_clean', 'v2_bad', 'v2_warm', 'v2_tilt20', 'v2_flipped']) {
+    it(`${name}: reads the page code and all 102 cells`, async () => {
+      const truth = expected(name)
+      const res = scanImageData(await load(name))
+      expect(res.ok).toBe(true)
+      const ok = res as ScanOk
+      expect(ok.pageId).toBe(truth.pageId)
+      expect(ok.templateId).toBe('week.v2')
+      expect(ok.cells).toHaveLength(102)
+      for (const c of ok.cells) {
+        const s = (stats[c.kind] ??= { ok: 0, n: 0 })
+        s.n++; if (c.value === truth.cells[c.id]) s.ok++
+      }
+      expect(mismatches(ok.cells, truth.cells)).toEqual([])
+    })
+  }
+  it('maps cells to 5 task rows per day and habits', async () => {
+    const res = scanImageData(await load('v2_clean')) as ScanOk
+    expect(res.cells.filter((c) => c.kind === 'symbol-circle')).toHaveLength(35)
+    expect(res.byId['task.6.4.status'].mapsTo).toMatch(/\.days\[6\]\[4\]\.status$/)
+    expect(res.byId['habit.3.6'].mapsTo).toMatch(/habits\[3\]\.done\[6\]$/)
+    console.info('v2 accuracy per kind', JSON.stringify(stats))
   })
 })

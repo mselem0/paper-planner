@@ -3,6 +3,7 @@
  * print design and the Python reference tools) and are imported from there, not copied.
  */
 import week1 from '../../../../docs/print-scan/templates/week.v1.json'
+import week2 from '../../../../docs/print-scan/templates/week.v2.json'
 import type { PageCode, PageTemplate } from './types'
 
 /** QR page-type letter -> template page_type (SPEC §4). Only the week page has a template so far. */
@@ -10,6 +11,7 @@ const TYPE_NAMES: Record<string, string> = { W: 'week' }
 
 const TEMPLATES: Record<string, PageTemplate> = {
   'week.v1': week1 as unknown as PageTemplate,
+  'week.v2': week2 as unknown as PageTemplate,
 }
 
 /** Parse `P27:<layout>:<type>:<key>`; null when it is not one of ours. The key may itself contain ':'. */

@@ -74,8 +74,9 @@ export function readCells(
       }
       case 'symbol-circle': {
         const r = ratioCircle(f.cx, f.cy, f.r)
-        const marked = r >= SYMBOL_MIN_RATIO
-        const m = margin(r, SYMBOL_MIN_RATIO)
+        const minRatio = f.min_ratio ?? SYMBOL_MIN_RATIO
+        const marked = r >= minRatio
+        const m = margin(r, minRatio)
         const cell: ScanCell = {
           ...base, value: marked, ratio: round(r, 3), confidence: m.confidence,
           uncertain: m.uncertain,
