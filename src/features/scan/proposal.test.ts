@@ -100,3 +100,11 @@ describe('buildProposal / applyProposal', () => {
     expect(stored().habits[1].name).toBe('Sport')
   })
 })
+
+describe('layout v2 paths (5 task rows per day)', () => {
+  it('parses the 5th row of Saturday and any week key', () => {
+    expect(parseMapsTo('weeks[2027-04-18].days[6][4].status')).toEqual({ kind: 'task-status', day: 6, index: 4 })
+    expect(parseMapsTo('weeks[2027-04-18].days[0][4].text')).toEqual({ kind: 'task-text', day: 0, index: 4 })
+    expect(parseMapsTo('weeks[2027-04-18].habits[3].done[6]')).toEqual({ kind: 'habit-done', habit: 3, day: 6 })
+  })
+})

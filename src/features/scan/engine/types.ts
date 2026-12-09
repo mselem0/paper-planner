@@ -4,7 +4,9 @@ export interface Marker { id: number; x: number; y: number; size: number; center
 
 interface FieldBase { id: string; maps_to: string }
 export interface DotField extends FieldBase { kind: 'dot'; cx: number; cy: number; r: number }
-export interface SymbolCircleField extends FieldBase { kind: 'symbol-circle'; cx: number; cy: number; r: number; symbols: string[] }
+export interface SymbolCircleField extends FieldBase { kind: 'symbol-circle'; cx: number; cy: number; r: number; symbols: string[]
+  /** Ink ratio (inside the 0.8·r disc) from which the circle counts as marked; default 0.06. */
+  min_ratio?: number }
 export interface BoxesField extends FieldBase {
   kind: 'choice-boxes'
   boxes: { value: string; x: number; y: number; s: number }[]
