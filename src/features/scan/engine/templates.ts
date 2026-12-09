@@ -4,14 +4,37 @@
  */
 import week1 from '../../../../docs/print-scan/templates/week.v1.json'
 import week2 from '../../../../docs/print-scan/templates/week.v2.json'
+import matrix2 from '../../../../docs/print-scan/templates/matrix.v2.json'
+import budget2 from '../../../../docs/print-scan/templates/budget.v2.json'
+import month2 from '../../../../docs/print-scan/templates/month.v2.json'
+import quarter2 from '../../../../docs/print-scan/templates/quarter.v2.json'
+import year2 from '../../../../docs/print-scan/templates/year.v2.json'
+import review2 from '../../../../docs/print-scan/templates/review.v2.json'
+import notes2 from '../../../../docs/print-scan/templates/notes.v2.json'
 import type { PageCode, PageTemplate } from './types'
 
-/** QR page-type letter -> template page_type (SPEC §4). Only the week page has a template so far. */
-const TYPE_NAMES: Record<string, string> = { W: 'week' }
+/** QR page-type letter -> template page_type (SPEC §4). */
+const TYPE_NAMES: Record<string, string> = {
+  W: 'week',
+  X: 'matrix',
+  B: 'budget',
+  M: 'month',
+  Q: 'quarter',
+  Y: 'year',
+  R: 'review',
+  N: 'notes',
+}
 
 const TEMPLATES: Record<string, PageTemplate> = {
   'week.v1': week1 as unknown as PageTemplate,
   'week.v2': week2 as unknown as PageTemplate,
+  'matrix.v2': matrix2 as unknown as PageTemplate,
+  'budget.v2': budget2 as unknown as PageTemplate,
+  'month.v2': month2 as unknown as PageTemplate,
+  'quarter.v2': quarter2 as unknown as PageTemplate,
+  'year.v2': year2 as unknown as PageTemplate,
+  'review.v2': review2 as unknown as PageTemplate,
+  'notes.v2': notes2 as unknown as PageTemplate,
 }
 
 /** Parse `P27:<layout>:<type>:<key>`; null when it is not one of ours. The key may itself contain ':'. */

@@ -9,3 +9,4 @@ __pycache__/
 .venv/
 design/*.pdf
 design/**/*.pdf
+/.playwright-cli

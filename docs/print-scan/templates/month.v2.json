@@ -1,0 +1,72 @@
+{
+ "schema": "p27-scan-template/1",
+ "product": "P27",
+ "layout_version": 2,
+ "page_type": "month",
+ "page_size_mm": [
+  147.902,
+  210.079
+ ],
+ "units": "mm",
+ "origin": "page top-left",
+ "dropout_color": "#b8c4e6",
+ "markers": {
+  "dictionary": "DICT_4X4_50",
+  "items": [
+   {
+    "id": 0,
+    "x": 5.0,
+    "y": 6.0,
+    "size": 6.0,
+    "center": [
+     8.0,
+     9.0
+    ]
+   },
+   {
+    "id": 1,
+    "x": 129.902,
+    "y": 6.0,
+    "size": 6.0,
+    "center": [
+     132.902,
+     9.0
+    ]
+   },
+   {
+    "id": 2,
+    "x": 129.902,
+    "y": 198.0,
+    "size": 6.0,
+    "center": [
+     132.902,
+     201.0
+    ]
+   },
+   {
+    "id": 3,
+    "x": 5.0,
+    "y": 198.0,
+    "size": 6.0,
+    "center": [
+     8.0,
+     201.0
+    ]
+   }
+  ]
+ },
+ "qr": {
+  "x": 15.0,
+  "y": 194.5,
+  "size": 11.5,
+  "payload": "P27:2:M:2027-01",
+  "ecc": "M",
+  "modules": 21
+ },
+ "fields": [],
+ "thresholds": {
+  "dot_filled_min_ratio": 0.18,
+  "box_filled_min_ratio": 0.22,
+  "ink_gray_max": 140
+ }
+}

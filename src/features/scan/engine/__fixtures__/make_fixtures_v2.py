@@ -26,6 +26,8 @@ VARIANTS = {
                    light=(0.75, 0.80), tint=(0.9, 0.95, 1.0), blur=0.8, noise=5, q=75, scale=0.8),
     'flipped': dict(page=0, seed=11, pen=(40, 40, 40), quad=[[.10, .10], [1.05, .04], [1.10, 1.06], [.05, 1.10]], flip=True,
                     light=(0.55, 0.75), tint=(1, 1, 1), blur=0.8, noise=6, q=75, scale=0.8),
+    'may_blank': dict(page=1, seed=13, pen=(40, 40, 40), quad=[[.05, .03], [.96, .02], [.97, .98], [.04, .97]], flip=False,
+                      light=(0.75, 0.85), tint=(1, 1, 1), blur=0.6, noise=4, q=80, scale=0.85, blank=True),
 }
 
 def render(name, v):
@@ -34,20 +36,21 @@ def render(name, v):
     page = cv2.cvtColor(np.frombuffer(pm.samples, np.uint8).reshape(pm.h, pm.w, 3).copy(), cv2.COLOR_RGB2BGR)
     H, W = page.shape[:2]
     s = W / tpl['page_size_mm'][0]
-    key = [d for d in json.loads(json.dumps(['2027-01-17', '2027-04-18']))][v['page']]
+    key = ['2027-01-17', '2027-05-09'][v['page']]
     PEN = v['pen']; P = lambda x, y: (int(x * s), int(y * s))
     th = lambda mmw: max(2, int(mmw * s))
+    blank = v.get('blank', False)
     expect = {}
     for f in tpl['fields']:
         k = f['kind']
         if k == 'dot':
-            on = random.random() < 0.45
+            on = False if blank else (random.random() < 0.45)
             expect[f['id']] = on
             if on:  # scribbled fill, not always perfect
                 c = P(f['cx'] + random.uniform(-.3, .3), f['cy'] + random.uniform(-.3, .3))
                 cv2.circle(page, c, int(f['r'] * s * random.uniform(.6, .85)), PEN, -1, cv2.LINE_AA)
         elif k == 'symbol-circle':
-            val = random.choice([None, 'ok', 'delay', 'stuck', 'cancel'])
+            val = None if blank else random.choice([None, 'ok', 'delay', 'stuck', 'cancel'])
             expect[f['id']] = val is not None
             cx, cy, r = f['cx'] + random.uniform(-.3, .3), f['cy'] + random.uniform(-.3, .3), 1.5
             w = th(.4)
@@ -61,7 +64,7 @@ def render(name, v):
                 cv2.line(page, P(cx - r * .8, cy - r * .8), P(cx + r * .8, cy + r * .8), PEN, w, cv2.LINE_AA)
                 cv2.line(page, P(cx + r * .8, cy - r * .8), P(cx - r * .8, cy + r * .8), PEN, w, cv2.LINE_AA)
         else:  # text-line
-            on = random.random() < 0.5
+            on = False if blank else (random.random() < 0.5)
             expect[f['id']] = on
             if on:
                 txt = random.choice(['Call bank', 'Gym 6pm', 'Read 10 pg', 'Math ch.3', 'Buy milk'])
